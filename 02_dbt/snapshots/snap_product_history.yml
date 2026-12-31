@@ -1,0 +1,14 @@
+version: 2
+
+snapshots:
+  - name: snap_product_history
+    relation: ref('retail_product_change_demo')
+    description: Historical tracking of simulated product master changes
+
+    config:
+      unique_key: product_id
+      strategy: check
+      check_cols:
+        - product_name
+        - unit_price
+        - status

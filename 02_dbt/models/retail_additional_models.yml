@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: Validated customer order records from the Silver layer.
+    columns:
+      - name: order_id
+        description: Unique identifier for each order.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: user_id
+        description: Unique customer identifier.
+        data_tests:
+          - not_null
+
+  - name: stg_order_items
+    description: Product-level purchase records for observed orders.
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+
+      - name: product_id
+        data_tests:
+          - not_null
+
+      - name: reordered
+        description: Indicates whether a product was previously purchased.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+  - name: fct_order_baskets_incremental
+    description: Incremental order basket fact table using historical batch replay.
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: mart_product_performance
+    description: Product-level purchase frequency and reorder analytics.
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null

@@ -1,0 +1,47 @@
+version: 2
+
+models:
+  - name: int_order_baskets
+    description: One record per observed customer order
+
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: user_id
+        data_tests:
+          - not_null
+
+      - name: basket_size
+        data_tests:
+          - not_null
+
+  - name: mart_customer_intelligence
+    description: Customer-level purchasing behavior and segmentation
+
+    columns:
+      - name: user_id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: total_orders
+        data_tests:
+          - not_null
+
+      - name: total_items
+        data_tests:
+          - not_null
+
+      - name: customer_segment
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Frequent repeat
+                  - Frequent explorer
+                  - Repeat-oriented
+                  - Occasional explorer

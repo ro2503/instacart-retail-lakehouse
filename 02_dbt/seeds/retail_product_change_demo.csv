@@ -1,0 +1,4 @@
+product_id,product_name,unit_price,status
+900001,Organic Milk,4.49,active
+900002,Whole Wheat Bread,2.49,inactive
+900003,Greek Yogurt,5.99,active

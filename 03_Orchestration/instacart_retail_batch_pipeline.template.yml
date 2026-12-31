@@ -1,0 +1,31 @@
+resources:
+  jobs:
+    instacart_retail_batch_pipeline:
+      name: instacart_retail_batch_pipeline
+      tasks:
+        - task_key: bronze_ingestion
+          notebook_task:
+            notebook_path: /Workspace/Users/REPLACE_WITH_WORKSPACE_USER/01_data_ingestion
+            source: WORKSPACE
+        - task_key: silver_transformation
+          depends_on:
+            - task_key: bronze_ingestion
+          notebook_task:
+            notebook_path: /Workspace/Users/REPLACE_WITH_WORKSPACE_USER/02_silver_transformation
+            source: WORKSPACE
+        - task_key: gold_dimensional_model
+          depends_on:
+            - task_key: silver_transformation
+          notebook_task:
+            notebook_path: /Workspace/Users/REPLACE_WITH_WORKSPACE_USER/04_gold_dimensional_model
+            source: WORKSPACE
+        - task_key: dbt_analytics_build
+          depends_on:
+            - task_key: silver_transformation
+          dbt_platform_task:
+            dbt_platform_job_id: "REPLACE_WITH_DBT_JOB_ID"
+            connection_resource_name: instacart_dbt_connection
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: /Workspace/Users/REPLACE_WITH_WORKSPACE_USER
