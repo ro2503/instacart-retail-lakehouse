@@ -39,6 +39,7 @@ jobs:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
           DATABRICKS_JOB_ID: ${{ secrets.DATABRICKS_JOB_ID }}
+          DATABRICKS_VALIDATION_JOB_ID: ${{ secrets.DATABRICKS_VALIDATION_JOB_ID }}
           DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
 
         run: |
@@ -173,6 +174,106 @@ jobs:
 
               print(f"DEPLOYED AND VERIFIED: {path.stem}")
 
-          print("All three production notebooks deployed")
-          print("Existing Lakeflow job remains unchanged")
+                   print("All three production notebooks deployed")
+
+          validation_id = int(
+              os.environ["DATABRICKS_VALIDATION_JOB_ID"]
+          )
+
+          assert validation_id != int(job_id)
+
+          validation_job = api(
+              "GET",
+              f"/api/2.2/jobs/get?job_id={validation_id}"
+          )
+
+          settings = validation_job["settings"]
+
+          assert settings["name"] == "instacart_retail_cd_validation"
+
+          for trigger in ["schedule", "continuous", "trigger"]:
+              config = settings.get(trigger)
+
+              if config:
+                  assert config.get("pause_status") == "PAUSED", (
+                      "Disable automatic triggers before deployment"
+                  )
+
+          active = api(
+              "GET",
+              f"/api/2.2/jobs/runs/list?job_id={validation_id}&active_only=true"
+          )
+
+          assert not active.get("runs"), "Validation job is running"
+
+          mapping = {
+              "bronze_ingestion": "01_data_ingestion",
+              "silver_transformation": "02_silver_transformation",
+              "gold_dimensional_model": "04_gold_dimensional_model"
+          }
+
+          current_tasks = {
+              task["task_key"]: task
+              for task in settings["tasks"]
+          }
+
+          assert "dbt_analytics_build" in current_tasks
+
+          updated_tasks = []
+
+          for task_key, notebook_name in mapping.items():
+              task = json.loads(
+                  json.dumps(current_tasks[task_key])
+              )
+
+              task["notebook_task"]["notebook_path"] = (
+                  f"{deploy_path}/{notebook_name}"
+              )
+
+              task["notebook_task"]["source"] = "WORKSPACE"
+
+              updated_tasks.append(task)
+
+          api(
+              "POST",
+              "/api/2.2/jobs/update",
+              {
+                  "job_id": validation_id,
+                  "new_settings": {
+                      "tasks": updated_tasks
+                  }
+              }
+          )
+
+          verified_job = api(
+              "GET",
+              f"/api/2.2/jobs/get?job_id={validation_id}"
+          )
+
+          verified_tasks = {
+              task["task_key"]: task
+              for task in verified_job["settings"]["tasks"]
+          }
+
+          for task_key, notebook_name in mapping.items():
+              actual = verified_tasks[task_key][
+                  "notebook_task"
+              ]["notebook_path"]
+
+              if actual.startswith("/Workspace/"):
+                  actual = actual[len("/Workspace"):]
+
+              assert actual == f"{deploy_path}/{notebook_name}"
+
+              print(f"JOB TASK VERIFIED: {task_key}")
+
+          assert (
+              verified_tasks["dbt_analytics_build"]
+              == current_tasks["dbt_analytics_build"]
+          )
+
+          print("Lakeflow validation job updated successfully")
+          print("Existing dbt task preserved")
+          print("Original pipeline remains unchanged")
+          print("No compute execution triggered")
           PY
