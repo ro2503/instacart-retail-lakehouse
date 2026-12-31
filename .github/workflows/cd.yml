@@ -1,0 +1,178 @@
+name: Retail Lakehouse CD
+
+on:
+  workflow_run:
+    workflows:
+      - Retail Lakehouse CI
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy Databricks Notebooks
+
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout validated source code
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Deploy and verify notebooks
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_JOB_ID: ${{ secrets.DATABRICKS_JOB_ID }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+
+        run: |
+          python - <<'PY'
+          import os
+          import json
+          import base64
+          import urllib.request
+          import urllib.parse
+          from pathlib import Path
+
+          host = os.environ["DATABRICKS_HOST"].rstrip("/")
+          token = os.environ["DATABRICKS_TOKEN"]
+          job_id = os.environ["DATABRICKS_JOB_ID"]
+
+          def api(method, endpoint, payload=None):
+              data = (
+                  json.dumps(payload).encode()
+                  if payload is not None else None
+              )
+
+              request = urllib.request.Request(
+                  host + endpoint,
+                  data=data,
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Content-Type": "application/json"
+                  },
+                  method=method
+              )
+
+              with urllib.request.urlopen(
+                  request, timeout=60
+              ) as response:
+                  return json.loads(response.read() or "{}")
+
+          job = api(
+              "GET",
+              f"/api/2.2/jobs/get?job_id={job_id}"
+          )
+
+          tasks = {
+              task["task_key"]: task
+              for task in job["settings"]["tasks"]
+          }
+
+          original_path = tasks["bronze_ingestion"][
+              "notebook_task"
+          ]["notebook_path"]
+
+          if original_path.startswith("/Workspace/"):
+              original_path = original_path[len("/Workspace"):]
+
+          parent = original_path.rsplit("/", 1)[0]
+
+          version = (
+              os.environ["DEPLOY_SHA"][:12]
+              + "-" + os.environ["GITHUB_RUN_ID"]
+              + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
+          )
+
+          deploy_path = (
+              f"{parent}/instacart_cd/{version}"
+          )
+
+          api(
+              "POST",
+              "/api/2.0/workspace/mkdirs",
+              {"path": deploy_path}
+          )
+
+          notebooks = sorted(
+              Path("01_Databricks/production").glob("*.ipynb")
+          )
+
+          assert len(notebooks) == 3
+
+          for path in notebooks:
+              notebook = json.loads(path.read_text())
+
+              language = notebook["metadata"][
+                  "language_info"
+              ]["name"].upper()
+
+              assert language in {"PYTHON", "SQL"}
+
+              comment = "#" if language == "PYTHON" else "--"
+
+              cells = []
+              for cell in notebook["cells"]:
+                  assert cell["cell_type"] == "code"
+
+                  source = "".join(cell["source"])
+
+                  if source.strip():
+                      cells.append(source)
+
+              separator = f"\n\n{comment} COMMAND ----------\n\n"
+
+              source = (
+                  f"{comment} Databricks notebook source\n"
+                  + separator.join(cells)
+              )
+
+              target = f"{deploy_path}/{path.stem}"
+
+              api(
+                  "POST",
+                  "/api/2.0/workspace/import",
+                  {
+                      "path": target,
+                      "format": "SOURCE",
+                      "language": language,
+                      "overwrite": False,
+                      "content": base64.b64encode(
+                          source.encode()
+                      ).decode()
+                  }
+              )
+
+              query = urllib.parse.urlencode(
+                  {"path": target}
+              )
+
+              status = api(
+                  "GET",
+                  f"/api/2.0/workspace/get-status?{query}"
+              )
+
+              assert status["object_type"] == "NOTEBOOK"
+              assert status["language"] == language
+
+              print(f"DEPLOYED AND VERIFIED: {path.stem}")
+
+          print("All three production notebooks deployed")
+          print("Existing Lakeflow job remains unchanged")
+          PY
