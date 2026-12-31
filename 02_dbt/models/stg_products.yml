@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_products
+    description: Validated retail product staging model
+
+    columns:
+      - name: product_id
+        description: Unique product identifier
+        data_tests:
+          - unique
+          - not_null
+
+      - name: product_name
+        data_tests:
+          - not_null
+
+      - name: aisle_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: source('retail_silver', 'aisles')
+                field: aisle_id
+
+      - name: department_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: source('retail_silver', 'departments')
+                field: department_id
