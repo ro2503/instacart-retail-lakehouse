@@ -6,21 +6,26 @@ End-to-end retail data engineering, analytics, machine learning and generative A
 
 ```mermaid
 flowchart TD
-    A[Instacart Data] --> B[Bronze - Raw Ingestion]
-    B --> C[Silver - Data Transformation]
-    C --> D[Gold - Dimensional Model]
-    C --> E[dbt Analytics Models]
+    A[Instacart Dataset] --> B[Bronze Layer]
+    B --> C[Silver Layer]
+    C --> D[Gold Layer]
+    C --> E[dbt Analytics]
     D --> F[Tableau Dashboard]
     D --> G[ML Feature Engineering]
-    G --> H[XGBoost Reorder Prediction]
+    G --> H[XGBoost Predictions]
     H --> I[MLflow Tracking]
     H --> J[Delta Prediction Tables]
-    J --> K[RAG Knowledge Base]
-    K --> L[Embeddings and ChromaDB]
-    L --> M[Qwen LLM]
-    M --> N[Validated Retail Intelligence Report]
-    O[Lakeflow Jobs] -. Orchestration .-> B
-    P[GitHub Actions] -. CI/CD .-> O
+    D --> K[RAG Knowledge Base]
+    J --> K
+    I --> K
+    K --> L[CSV Snapshot]
+    L --> M[Embeddings and ChromaDB]
+    M --> N[Evidence Retrieval]
+    N --> O[Qwen LLM]
+    O --> P[Output Validation]
+    P --> Q[Retail Intelligence Report]
+    R[Lakeflow Jobs] -. Orchestration .-> B
+    S[GitHub Actions] -. Notebook Deployment .-> T[CD Validation Job]
 ```
 
 ## Technology Stack
