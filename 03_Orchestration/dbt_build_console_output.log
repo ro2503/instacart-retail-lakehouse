@@ -1,0 +1,83 @@
+03:58:13  Running dbt...
+03:58:17  State adapter: dbt-state v2.71.1 is disabled
+03:58:17  Unable to do partial parsing because config vars, config profile, or config target have changed
+03:58:20  Found 10 models, 53 data tests, 1 seed, 1 snapshot, 11 sources, 780 macros
+03:58:20  
+03:58:20
+03:58:20  Concurrency: 4 threads (target='default')
+03:58:20  
+03:58:27  1 of 33 START sql view model dbt_prod.stg_order_items .......................... [RUN]
+03:58:27  2 of 33 START sql view model dbt_prod.stg_orders ............................... [RUN]
+03:58:27  3 of 33 START sql view model dbt_prod.stg_products ............................. [RUN]
+03:58:28  3 of 33 OK created sql view model dbt_prod.stg_products ........................ [[32mOK[0m in 1.49s]
+03:58:28  4 of 33 START test not_null_stg_products_aisle_id .............................. [RUN]
+03:58:28  2 of 33 OK created sql view model dbt_prod.stg_orders .......................... [[32mOK[0m in 1.49s]
+03:58:28  5 of 33 START test not_null_stg_products_department_id ......................... [RUN]
+03:58:28  1 of 33 OK created sql view model dbt_prod.stg_order_items ..................... [[32mOK[0m in 1.50s]
+03:58:28  6 of 33 START test not_null_stg_products_product_id ............................ [RUN]
+03:58:28  7 of 33 START test not_null_stg_products_product_name .......................... [RUN]
+03:58:29  5 of 33 PASS not_null_stg_products_department_id ............................... [[32mPASS[0m in 1.25s]
+03:58:29  6 of 33 PASS not_null_stg_products_product_id .................................. [[32mPASS[0m in 1.24s]
+03:58:29  8 of 33 START test relationships_stg_products_aisle_id__aisle_id__source_retail_silver_aisles_  [RUN]
+03:58:29  9 of 33 START test relationships_stg_products_department_id__department_id__source_retail_silver_departments_  [RUN]
+03:58:29  7 of 33 PASS not_null_stg_products_product_name ................................ [[32mPASS[0m in 1.24s]
+03:58:29  4 of 33 PASS not_null_stg_products_aisle_id .................................... [[32mPASS[0m in 1.29s]
+03:58:29  10 of 33 START test unique_stg_products_product_id ............................. [RUN]
+03:58:29  11 of 33 START test not_null_stg_orders_order_id ............................... [RUN]
+03:58:30  11 of 33 PASS not_null_stg_orders_order_id ..................................... [[32mPASS[0m in 0.90s]
+03:58:30  12 of 33 START test not_null_stg_orders_user_id ................................ [RUN]
+03:58:31  12 of 33 PASS not_null_stg_orders_user_id ...................................... [[32mPASS[0m in 0.78s]
+03:58:31  13 of 33 START test unique_stg_orders_order_id ................................. [RUN]
+03:58:31  10 of 33 PASS unique_stg_products_product_id ................................... [[32mPASS[0m in 1.82s]
+03:58:31  14 of 33 START test accepted_values_stg_order_items_reordered__False__0__1 ..... [RUN]
+03:58:31  8 of 33 PASS relationships_stg_products_aisle_id__aisle_id__source_retail_silver_aisles_  [[32mPASS[0m in 1.95s]
+03:58:31  15 of 33 START test not_null_stg_order_items_order_id .......................... [RUN]
+03:58:31  9 of 33 PASS relationships_stg_products_department_id__department_id__source_retail_silver_departments_  [[32mPASS[0m in 2.00s]
+03:58:31  16 of 33 START test not_null_stg_order_items_product_id ........................ [RUN]
+03:58:32  15 of 33 PASS not_null_stg_order_items_order_id ................................ [[32mPASS[0m in 0.83s]
+03:58:32  17 of 33 START test not_null_stg_order_items_reordered ......................... [RUN]
+03:58:32  16 of 33 PASS not_null_stg_order_items_product_id .............................. [[32mPASS[0m in 0.83s]
+03:58:32  13 of 33 PASS unique_stg_orders_order_id ....................................... [[32mPASS[0m in 1.18s]
+03:58:33  14 of 33 PASS accepted_values_stg_order_items_reordered__False__0__1 ........... [[32mPASS[0m in 1.36s]
+03:58:33  17 of 33 PASS not_null_stg_order_items_reordered ............................... [[32mPASS[0m in 0.77s]
+03:58:33  18 of 33 START sql table model dbt_prod.int_order_baskets ...................... [RUN]
+03:58:33  19 of 33 START sql table model dbt_prod.mart_product_performance ............... [RUN]
+03:58:38  19 of 33 OK created sql table model dbt_prod.mart_product_performance .......... [[32mOK[0m in 5.55s]
+03:58:38  20 of 33 START test not_null_mart_product_performance_product_id ............... [RUN]
+03:58:38  21 of 33 START test unique_mart_product_performance_product_id ................. [RUN]
+03:58:39  20 of 33 PASS not_null_mart_product_performance_product_id ..................... [[32mPASS[0m in 0.77s]
+03:58:39  21 of 33 PASS unique_mart_product_performance_product_id ....................... [[32mPASS[0m in 0.91s]
+03:58:40  18 of 33 OK created sql table model dbt_prod.int_order_baskets ................. [[32mOK[0m in 6.93s]
+03:58:40  22 of 33 START test not_null_int_order_baskets_basket_size ..................... [RUN]
+03:58:40  23 of 33 START test not_null_int_order_baskets_order_id ........................ [RUN]
+03:58:40  24 of 33 START test not_null_int_order_baskets_user_id ......................... [RUN]
+03:58:40  25 of 33 START test test_order_reconciliation .................................. [RUN]
+03:58:41  22 of 33 PASS not_null_int_order_baskets_basket_size ........................... [[32mPASS[0m in 0.83s]
+03:58:41  26 of 33 START test unique_int_order_baskets_order_id .......................... [RUN]
+03:58:41  23 of 33 PASS not_null_int_order_baskets_order_id .............................. [[32mPASS[0m in 0.85s]
+03:58:41  24 of 33 PASS not_null_int_order_baskets_user_id ............................... [[32mPASS[0m in 0.97s]
+03:58:42  26 of 33 PASS unique_int_order_baskets_order_id ................................ [[32mPASS[0m in 0.93s]
+03:58:42  25 of 33 PASS test_order_reconciliation ........................................ [[32mPASS[0m in 1.97s]
+03:58:42  27 of 33 START sql table model dbt_prod.mart_customer_intelligence ............. [RUN]
+03:58:45  27 of 33 OK created sql table model dbt_prod.mart_customer_intelligence ........ [[32mOK[0m in 3.31s]
+03:58:45  28 of 33 START test accepted_values_mart_customer_intelligence_customer_segment__Frequent_repeat__Frequent_explorer__Repeat_oriented__Occasional_explorer  [RUN]
+03:58:45  29 of 33 START test not_null_mart_customer_intelligence_customer_segment ....... [RUN]
+03:58:45  30 of 33 START test not_null_mart_customer_intelligence_total_items ............ [RUN]
+03:58:45  31 of 33 START test not_null_mart_customer_intelligence_total_orders ........... [RUN]
+03:58:46  31 of 33 PASS not_null_mart_customer_intelligence_total_orders ................. [[32mPASS[0m in 0.83s]
+03:58:46  32 of 33 START test not_null_mart_customer_intelligence_user_id ................ [RUN]
+03:58:46  29 of 33 PASS not_null_mart_customer_intelligence_customer_segment ............. [[32mPASS[0m in 0.85s]
+03:58:46  33 of 33 START test unique_mart_customer_intelligence_user_id .................. [RUN]
+03:58:46  30 of 33 PASS not_null_mart_customer_intelligence_total_items .................. [[32mPASS[0m in 0.87s]
+03:58:46  28 of 33 PASS accepted_values_mart_customer_intelligence_customer_segment__Frequent_repeat__Frequent_explorer__Repeat_oriented__Occasional_explorer  [[32mPASS[0m in 0.89s]
+03:58:47  32 of 33 PASS not_null_mart_customer_intelligence_user_id ...................... [[32mPASS[0m in 0.72s]
+03:58:47  33 of 33 PASS unique_mart_customer_intelligence_user_id ........................ [[32mPASS[0m in 0.83s]
+03:58:49  
+03:58:49
+03:58:49  Finished running 3 table models, 27 data tests, 3 view models in 0 hours 0 minutes and 28.71 seconds (28.71s).
+03:58:49  
+03:58:49
+03:58:49  [32mCompleted successfully[0m
+03:58:49  
+03:58:49
+03:58:49  Done. PASS=33 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=33
