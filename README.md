@@ -1,93 +1,140 @@
-# AI Retail Decision Intelligence
+# Instacart Retail Lakehouse & AI Intelligence
 
-An extension of the Instacart Retail Lakehouse, combining next-order reorder prediction with retrieval-augmented, validated decision support for internal retail management.
+End-to-end retail data engineering, analytics, machine learning and generative AI project built using the Instacart Market Basket dataset.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[Databricks Gold order and item tables] --> B[PySpark historical ML features]
-    B --> C[XGBoost reorder prediction]
-    C --> D[MLflow experiment and logged model]
-    C --> E[Delta batch predictions and product summaries]
-    E --> F[Aggregate knowledge documents]
-    A --> F
-    D --> F
-    F --> G[CSV snapshot]
-    G --> H[MiniLM embeddings and ChromaDB]
-    H --> I[Filtered semantic and exact evidence retrieval]
-    I --> J[Qwen LLM structured action selection]
-    J --> K[JSON validation]
-    I --> L[Deterministic report renderer]
-    K --> L
+    A[Instacart Data] --> B[Bronze - Raw Ingestion]
+    B --> C[Silver - Data Transformation]
+    C --> D[Gold - Dimensional Model]
+    C --> E[dbt Analytics Models]
+    D --> F[Tableau Dashboard]
+    D --> G[ML Feature Engineering]
+    G --> H[XGBoost Reorder Prediction]
+    H --> I[MLflow Tracking]
+    H --> J[Delta Prediction Tables]
+    J --> K[RAG Knowledge Base]
+    K --> L[Embeddings and ChromaDB]
+    L --> M[Qwen LLM]
+    M --> N[Validated Retail Intelligence Report]
+    O[Lakeflow Jobs] -. Orchestration .-> B
+    P[GitHub Actions] -. CI/CD .-> O
 ```
 
-## Notebooks
+## Technology Stack
 
-Run in order. Notebooks 11–13 were executed in Databricks Serverless; notebook 14 was executed in Google Colab with a Tesla T4 GPU.
-
-| Notebook | Responsibility |
+| Layer | Technologies |
 |---|---|
-| 11_ml_reorder_feature_engineering.ipynb | Sample customers, create leakage-aware historical features and labels, persist Delta features, perform data checks |
-| 12_ml_reorder_model_training.ipynb | Train XGBoost, tune threshold on validation, evaluate holdout, log MLflow model, score next-order candidates, aggregate product predictions |
-| 13_rag_knowledge_base.ipynb | Prepare product, department, model and ranking documents using Gold and ML tables |
-| 14_llm_rag_retail_intelligence.ipynb | Load CSV, embed and index documents, retrieve evidence, run Qwen, validate allowed actions and render the grounded report |
+| Data Processing | Databricks, PySpark, Python, SQL |
+| Data Storage | Delta Lake |
+| Governance | Unity Catalog |
+| Data Modeling | Dimensional Modeling, dbt |
+| Orchestration | Lakeflow Jobs |
+| CI/CD | GitHub Actions |
+| Visualization | Tableau |
+| Machine Learning | XGBoost, scikit-learn |
+| MLOps | MLflow |
+| Generative AI | Qwen, Hugging Face Transformers |
+| RAG | Sentence Transformers, ChromaDB |
+| Development | Databricks, Google Colab, GitHub |
 
-## Recorded ML results
+## Dataset
 
-The experiment uses approximately 10% of the 206,209 customers, with features computed from prior-order data before each target order. Customer splits are disjoint by design. The original Instacart test orders have no observed item labels; labeled holdout customers are separate from scoring customers.
+| Metric | Value |
+|---|---:|
+| Observed Orders | 3,346,083 |
+| Customers | 206,209 |
+| Order-Product Records | 33,819,106 |
+| Historical Reorder Rate | 59.01% |
+| Average Basket Size | 10.11 |
 
-| Dataset | Customer count | Candidate records |
-|---|---:|---:|
-| Training | 9,135 | 596,930 |
-| Validation | 1,948 | 122,562 |
-| Holdout | 1,995 | 126,837 |
-| Scoring | 7,501 | 482,973 |
-| Total | 20,579 | 1,329,302 |
+## Implementation
 
-12 numeric features. XGBoost 3.5.0. Validation-selected decision threshold: approximately 0.2337.
+### Data Engineering
 
-| Metric | Validation | Holdout |
-|---|---:|---:|
-| ROC-AUC | 0.8183 | 0.8212 |
-| Historical purchase-ratio baseline AP | 0.3214 | 0.3167 |
-| XGBoost Average Precision (AP) | 0.3998 | 0.3961 |
-| Precision | 0.4000 | 0.3980 |
-| Recall | 0.4549 | 0.4512 |
-| F1 | 0.4257 | 0.4229 |
+- Bronze, Silver and Gold medallion architecture.
+- PySpark ingestion, transformation and validation.
+- Delta Lake and Unity Catalog.
+- Fact and dimension tables.
+- Data quality and reconciliation checks.
+- Broadcast joins, partitioning, caching, skew mitigation
+  and performance benchmarking.
+- Delta optimization and time travel.
 
-Holdout AP improved approximately 25.1% relative to the historical purchase-ratio baseline. Of 482,973 scoring candidates, 54,389 exceeded the decision threshold. The average score was 0.0984.
+### Analytics Engineering and Orchestration
 
-These are next-order probabilities for previously purchased products, not measured future outcomes, quantities, total market demand, or guaranteed business impact.
+- Six dbt models and 27 successful dbt tests.
+- Lakeflow Jobs for batch pipeline orchestration.
+- GitHub Actions for source validation and automated notebook
+  deployment.
+- Separate deployment validation job.
 
-## Delta tables
+### Business Intelligence
 
-- `retail_dev.ml.reorder_features`
-- `retail_dev.ml.reorder_predictions`
-- `retail_dev.ml.product_reorder_summary`
-- `retail_dev.ml.rag_documents`
+Seven Tableau worksheets covering executive KPIs, customer
+segmentation, product performance, department performance,
+order demand, market basket analysis and data quality.
 
-## RAG artifacts and validation
+[View Tableau Dashboard](https://public.tableau.com/views/InstacartRetailIntelligenceDashboard/InstacartRetailIntelligence)
 
-The provided snapshot contains 73 unique documents: 50 product, 21 department, one model-performance and one exact ranking document. The embedding array is 73 × 384 (float32), generated by `sentence-transformers/all-MiniLM-L6-v2`. The ChromaDB SQLite index passed its integrity check and contains 73 embedding records. The LLM is `Qwen/Qwen2.5-1.5B-Instruct` (1,543,714,304 parameters).
+### Machine Learning and MLOps
 
-The initial free-form report included unsupported claims; the refined approach limits the LLM to validated structured action selections and renders numerical facts directly from retrieved evidence.
+Customer reorder prediction using historical purchasing
+patterns and 12 engineered features.
 
-The exported quality_validation.json records five passing checks (rank consistency, valid citations, product/model citations, allowed actions). This is a targeted report validation, not a general factuality guarantee or a full RAG benchmark.
+| Metric | Result |
+|---|---:|
+| Customers Sampled | 20,579 |
+| ML Prediction Candidates | 1,329,302 |
+| Holdout ROC-AUC | 0.8212 |
+| Baseline Average Precision | 0.3167 |
+| XGBoost Average Precision | 0.3961 |
+| Relative AP Improvement | 25.1% |
+| Batch Prediction Records | 482,973 |
 
-## Reproduce or review
+MLflow tracks model parameters, evaluation metrics,
+model artifacts and scoring configuration.
 
-1. Use the existing Instacart Gold tables in the Databricks workspace.
-2. Execute the three Databricks notebooks in sequence. They create tables using fail-if-exists mode; for a rerun, use an explicitly chosen new destination or a deliberately reviewed replacement strategy. They do not modify existing Gold tables.
-3. Export the RAG document table as CSV, or use the original supplied snapshot under rag_artifacts.
-4. Open notebook 14 in Colab, install its dependencies, and upload the CSV when prompted. It loads the pretrained models from Hugging Face; a GPU is recommended. The exact Qwen model weights are not bundled.
-5. Build the vector index and run retrieval, structured action generation, and report validation. The demonstration uses the three selected product IDs in its action prompt; for a refreshed snapshot, derive or update those IDs from its current ranking before generating decisions.
-6. Review the generated Markdown report and the JSON evidence. The notebook contains the original execution output, including earlier iterations that demonstrate shortcomings.
+### Generative AI and RAG
 
-The trained XGBoost model was logged to the user's Databricks MLflow experiment; no standalone model weight file was provided for this archive. The workflow uses a CSV snapshot, not live Databricks-to-Colab integration, and is manually executed rather than a deployed scheduled AI service.
+- 73 knowledge documents derived from retail analytics,
+  ML predictions and model evaluation.
+- 384-dimensional sentence embeddings.
+- ChromaDB vector storage and metadata-filtered retrieval.
+- Qwen2.5-1.5B-Instruct language model.
+- Structured JSON generation and output validation.
+- Evidence-grounded retail management recommendations.
+- Five successful report quality checks.
 
-## File provenance and privacy
+## Repository Structure
 
-The four original notebooks and individual files extracted from the supplied RAG archive are included byte-for-byte unchanged. The separately supplied CSV was byte-identical to the CSV inside that archive, so one copy is included under rag_artifacts/retail_rag_documents.csv. The nested ZIP wrapper is not repeated. The notebook containing MLflow output includes Databricks workspace URLs; the notebooks also contain example customer IDs in outputs. Keep this repository private and review/sanitize the artifacts before public release.
+```text
+instacart-retail-lakehouse/
+├── .github/workflows/
+├── 01_Databricks/
+├── 02_dbt/
+├── 03_Orchestration/
+├── 05_Tableau/
+├── 06_AI_Retail_Intelligence/
+├── .gitignore
+└── README.md
+```
 
-Archive validation checked notebook JSON, archive CRCs, the exported validation JSON, CSV document count, embedding header and SQLite integrity. Cloud notebook execution was not independently rerun.
+## Project Scope and Limitations
+
+This is a production-style portfolio implementation, not
+a commercial production deployment.
+
+The ML experiment uses approximately 10% of customers to
+limit compute consumption. Predictions represent potential
+repeat purchases, not confirmed future outcomes.
+
+Tableau and the RAG application use exported data snapshots.
+The AI report is generated through a manually executed
+workflow. Business recommendations require human review.
+
+## Author
+
+Rohith Gaddam
